@@ -12,16 +12,17 @@ def create_10min_trial_key(hardware_id):
     #license_str = f"{hardware_id}|{expiry_timestamp}|FLIPKART10MIN"
     import datetime
     hour_suffix = datetime.datetime.now().strftime("%Y%m%d%H")
-    license_str = f"{hardware_id}|FLIPKART10MIN|{hour_suffix}"
+    hardware_id = 'COD77BBE0ACE'
+    license_str = f"{hardware_id}|FLIPKART10MIN"
     # Generate key
+    print(license_str)
     license_key = hashlib.sha256(license_str.encode()).hexdigest()[:16].upper()
-    breakpoint()
+    print(license_key)
     from datetime import datetime
     current_timestamp = str(int(datetime.now().timestamp()))[:10]
     result = f"{license_key}-{current_timestamp}"
     # Format nicely: XXXX-XXXX-XXXX-XXXX
     #formatted_key = '-'.join([result[i:i+4] for i in range(0, 16, 4)])
-    
     # Display information
     print("=" * 50)
     print("🎯 10-MINUTE TRIAL KEY GENERATOR")

@@ -30,8 +30,9 @@ def get_hardware_id():
             hw_info += "default123"
     
     # Create a short hash
-    # hw_hash = hashlib.md5(hw_info.encode()).hexdigest()[:12].upper()
     hw_hash = hashlib.md5(hw_info.encode()).hexdigest()[:12].upper()
+    #hw_hash = hashlib.md5(hw_info.encode()).hexdigest()[:12].upper()
+    #breakpoint()
     return hw_hash
 
 def create_10min_license_key(hardware_id):
@@ -50,74 +51,34 @@ def create_10min_license_key(hardware_id):
     formatted_key = '-'.join([license_key[i:i+4] for i in range(0, 16, 4)])
     return formatted_key, expiry_time
 
-# def validate_10min_license(entered_key):
-#     """Validates 10-minute license key on user's computer"""
-#     try:
-#         # Remove dashes if user entered them
-#         all_data = entered_key.split("-")
-#         clean_key = all_data[0]#entered_key.replace('-', '')
-#         time_noted = all_data[1]
-        
-#         # Get this computer's hardware ID
-#         current_hw_id = get_hardware_id()
-        
-#         # Current time
-#         current_time = datetime.now()
-#         #breakpoint()
-#         # Check for a valid expiry within a reasonable window
-#         # (check timestamps from now to 60 minutes ahead, in 1-minute increments)
-#         for minutes_ahead in range(61):  # 0 to 60 minutes
-#             test_expiry = current_time + timedelta(minutes=minutes_ahead)
-#             expiry_timestamp = int(test_expiry.timestamp())
-            
-#             #license_str = f"{current_hw_id}|{expiry_timestamp}|FLIPKART10MIN"
-#             #license_str = f"{current_hw_id}|FLIPKART10MIN"
-#             hour_suffix = datetime.now().strftime("%Y%m%d%H")
-#             license_str = f"{current_hw_id}|{hour_suffix}|FLIPKART10MIN"
-#             test_key = hashlib.sha256(license_str.encode()).hexdigest()[:16].upper()
-#             breakpoint()
-#             if test_key == clean_key:
-#                 # Valid license found! Check if expired
-#                 time_left = test_expiry - current_time
-#                 seconds_left = time_left.total_seconds()
-                
-#                 if seconds_left > 0:
-#                     mins_left = int(seconds_left // 60)
-#                     secs_left = int(seconds_left % 60)
-#                     return True, f"Trial active! Time left: {mins_left}:{secs_left:02d}"
-#                 else:
-#                     return False, "Trial expired (10 minutes used up)"
-        
-#         return False, "Invalid license key for this computer"
-        
-#     except Exception as e:
-#         return False, f"Validation error: {str(e)}"
 def validate_10min_license(entered_key):
     """Validates 10-minute license key on user's computer"""
     try:
-        # Split into KEY-TIMESTAMP
+        # Remove dashes if user entered them
         all_data = entered_key.split("-")
-        clean_key = all_data[0]
-        time_noted = all_data[1]  # User's timestamp
+        clean_key = all_data[0]#entered_key.replace('-', '')
+        time_noted = all_data[1]
+        if not time_noted:
+            return False, "Invalid Licence Key"
         
-        # Get hardware ID
+        # Get this computer's hardware ID
         current_hw_id = get_hardware_id()
-        
-        # Convert user's timestamp to datetime and get hour suffix
-        user_time = datetime.fromtimestamp(int(time_noted))
-        hour_suffix = user_time.strftime("%Y%m%d%H")
-        
-        # Create license string with USER'S hour suffix
+       
+        actual_time = datetime.fromtimestamp(int(time_noted))
+        test_expiry = actual_time + timedelta(minutes=2)
+
+        current_time = datetime.now().strftime("%Y%m%d%H%M%S")
+        current_time = datetime.strptime(current_time, "%Y%m%d%H%M%S")#datetime.fromtimestamp(int(current_time))
+        #breakpoint()
+        current_hw_id = 'COD77BBE0ACE'
         license_str = f"{current_hw_id}|FLIPKART10MIN"
         test_key = hashlib.sha256(license_str.encode()).hexdigest()[:16].upper()
-        
-        # Check if key matches
-        breakpoint()
+        #breakpoint()
         if test_key == clean_key:
-            # Valid license - add 10 minutes from current time
-            current_time = datetime.now()
-            expiry_time = current_time + timedelta(minutes=10)
-            time_left = expiry_time - current_time
+            # Valid license found! Check if expired
+            if current_time >= test_expiry:
+                return False, "Trial expired (10 minutes used up)"
+            time_left = test_expiry - current_time
             seconds_left = time_left.total_seconds()
             
             if seconds_left > 0:
@@ -125,16 +86,17 @@ def validate_10min_license(entered_key):
                 secs_left = int(seconds_left % 60)
                 return True, f"Trial active! Time left: {mins_left}:{secs_left:02d}"
             else:
-                return False, "Trial expired"
+                return False, "Trial expired (10 minutes used up)"
         
         return False, "Invalid license key for this computer"
         
     except Exception as e:
-        return False, f"Validation error: {str(e)}"
+        return False, f"Validation error: Invalid Key"
 
 def check_and_activate_10min_trial():
     """Main 10-minute trial check"""
     license_file = "fk_10min_trial.key"
+
     
     # Check if already activated and still valid
     if os.path.exists(license_file):
@@ -185,7 +147,8 @@ def check_and_activate_10min_trial():
     trial_key = simpledialog.askstring(
         "Enter Trial Key",
         "Enter your 10-minute trial key (format: XXXX-XXXX-XXXX-XXXX):",
-        parent=root
+        parent=root,
+        show="*"
     )
     root.destroy()
     
